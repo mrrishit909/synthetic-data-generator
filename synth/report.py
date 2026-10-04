@@ -44,8 +44,10 @@ def heat(columns: list[str], matrix: list[list[float]], diverging: bool, cell: i
         for j in range(n):
             v = matrix[i][j]
             a = min(abs(v), 1.0)
-            color = f"rgba(57,135,229,{a:.2f})" if v >= 0 or not diverging else f"rgba(217,89,38,{a:.2f})"
-            parts.append(f'<rect x="{j * cell}" y="{i * cell}" width="{cell - 1}" height="{cell - 1}" fill="{color}"><title>{e(columns[i])} x {e(columns[j])}: {v:.2f}</title></rect>')
+            color = f"rgba(42,120,214,{a:.2f})" if v >= 0 or not diverging else f"rgba(227,73,72,{a:.2f})"
+            if diverging:       # neutral grey midpoint under the two poles: "no difference" reads as nothing
+                parts.append(f'<rect x="{j * cell}" y="{i * cell}" width="{cell - 2}" height="{cell - 2}" fill="#f0efec"/>')
+            parts.append(f'<rect x="{j * cell}" y="{i * cell}" width="{cell - 2}" height="{cell - 2}" fill="{color}"><title>{e(columns[i])} x {e(columns[j])}: {v:.2f}</title></rect>')
     return f'<svg viewBox="0 0 {n * cell} {n * cell}" width="{n * cell}" role="img" aria-label="correlation heatmap">{"".join(parts)}</svg>'
 
 
@@ -95,7 +97,7 @@ Identifier columns replaced with mock values: {e(", ".join(roles["pii_replaced"]
 <p class="key"><i style="background:{REAL}"></i>real (training rows)<i style="background:{SYN}"></i>synthetic</p><div class="grid">{cards}</div>
 <h2>Dependencies between columns (normalised mutual information)</h2>
 <div class="grid"><div class="card"><h3>Real</h3>{heat(mi["columns"], mi["real"], False)}</div><div class="card"><h3>Synthetic</h3>{heat(mi["columns"], mi["synthetic"], False)}</div>
-<div class="card"><h3>Synthetic minus real <span class="dim">orange = lost, blue = added</span></h3>{heat(mi["columns"], [[4 * v for v in row] for row in diff], True)}</div></div>
+<div class="card"><h3>Synthetic minus real <span class="dim">red = weaker than real, blue = stronger</span></h3>{heat(mi["columns"], [[4 * v for v in row] for row in diff], True)}</div></div>
 <p class="dim">Column order: {e(", ".join(mi["columns"]))}. The difference panel is amplified 4x.</p>
 </body></html>"""
 

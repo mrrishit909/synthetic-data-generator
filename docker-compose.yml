@@ -1,0 +1,17 @@
+# docker compose up --build      -> studio on http://localhost:8000
+# docker compose run --rm test   -> the test suite
+services:
+  api:
+    build: .
+    environment:
+      SYNTH_API_TOKEN: ${SYNTH_API_TOKEN:?put SYNTH_API_TOKEN in .env - see README}
+      DATA_DIR: /data
+    volumes: [runs:/data]          # uploaded tables and results live here until deleted
+    ports: ["8000:8000"]
+
+  test:
+    build: {context: ., target: test}
+    profiles: [test]
+
+volumes:
+  runs:

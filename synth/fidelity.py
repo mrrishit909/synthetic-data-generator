@@ -77,12 +77,13 @@ def closest_record(queries: np.ndarray, train: np.ndarray, categorical: np.ndarr
 
 def tstr(train: pd.DataFrame, synth: pd.DataFrame, holdout: pd.DataFrame, target: str) -> dict[str, Any]:
     """Train on synthetic, test on real: AUC of the same classifier trained on each table, scored on held-out real rows."""
+    classes = sorted(train[target].astype("string").dropna().unique())
+    synth = synth[synth[target].astype("string").isin(classes)]          # e.g. a private "(other)" label has no real counterpart
     frames = [train, synth, holdout]
-    y = [pd.factorize(pd.concat([f[target] for f in frames]).astype("string"))[0]]
-    sizes = np.cumsum([0, *map(len, frames)])
-    ys = [y[0][a:b] for a, b in zip(sizes, sizes[1:])]
+    code = {c: i for i, c in enumerate(classes)}
+    ys = [f[target].astype("string").map(code).fillna(0).astype(int).to_numpy() for f in frames]
     xs = _ordinal([f.drop(columns=[target]) for f in frames])
-    if len(set(ys[0])) != 2 or len(set(ys[1])) != 2:
+    if len(classes) != 2 or len(set(ys[1])) != 2:
         return {"target": target, "note": "TSTR needs a two-class target present in both tables"}
     auc = {}
     for name, x, labels in (("real", xs[0], ys[0]), ("synthetic", xs[1], ys[1])):
